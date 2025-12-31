@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BX Call</title>
+
+<style>
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  text-align: center;
+  background: #fff;
+  margin: 0;
+  padding: 20px;
+}
+
+button {
+  font-size: 22px;
+  padding: 14px 28px;
+  margin-top: 20px;
+}
+
+#label {
+  font-size: 28px;
+  margin-top: 12px;
+  min-height: 1.5em;
+}
+
+.glow {
+  fill: #2ecc71;
+  opacity: 0.45;
+}
+
+#muteBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 22px;
+  background: none;
+  border: none;
+}
+.blink {
+  animation: blink 1s infinite;
+}
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+</style>
+</head>
+
+<body>
+
+<button id="muteBtn" onclick="toggleMute()">🔊</button>
+
+<svg viewBox="0 0 320 200" width="90%">
+  <defs>
+    <clipPath id="stadiumClip">
+      <path d="
+        M60 45
+        Q110 10 160 45
+        Q210 10 260 45
+        Q300 80 260 130
+        A120 120 0 0 1 60 130
+        Q20 80 60 45
+        Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#stadiumClip)">
+    <rect id="leftArea"  x="0"   y="0" width="160" height="200" fill="transparent"/>
+    <rect id="rightArea" x="160" y="0" width="160" height="200" fill="transparent"/>
+  </g>
+
+  <path d="
+    M60 45
+    Q110 10 160 45
+    Q210 10 260 45
+    Q300 80 260 130
+    A120 120 0 0 1 60 130
+    Q20 80 60 45
+    Z"
+    fill="none"
+    stroke="#2ecc71"
+    stroke-width="10"
+    stroke-opacity="0.6"
+    stroke-linejoin="round"/>
+</svg>
+
+<div id="label">---</div>
+<button onclick="startCall()">START</button>
+
+<script>
+let muted = false;
+let timers = [];
+
+function toggleMute() {
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+}
+
+function speak(text, rate=1) {
+  if (muted) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate;
+  speechSynthesis.speak(u);
+}
+
+function resetAll() {
+  speechSynthesis.cancel();
+  timers.forEach(t => clearTimeout(t));
+  timers = [];
+  leftArea.classList.remove("glow");
+  rightArea.classList.remove("glow");
+  label.textContent = "---";
+}
+
+function light(side) {
+  leftArea.classList.remove("glow");
+  rightArea.classList.remove("glow");
+  if (side==="left") leftArea.classList.add("glow");
+  if (side==="right") rightArea.classList.add("glow");
+}
+
+function startCall() {
+  resetAll();
+
+  const side = Math.random()<0.5 ? "left":"right";
+  const sideLabel = side==="left"?"ひだり":"みぎ";
+  const rate = 0.9 + Math.random()*0.3;
+
+  timers.push(setTimeout(()=>{
+    label.textContent = sideLabel;
+    light(side);
+    speak(side==="left"?"Left":"Right",rate);
+  },300));
+
+  timers.push(setTimeout(()=>{
+    label.textContent="移動中…";
+    label.classList.add("blink");
+  },1200));
+
+  timers.push(setTimeout(()=>{
+    label.classList.remove("blink");
+    label.textContent="READY";
+    speak("Ready",rate);
+  },4200));
+
+  const seq = ["Three","Two","One","Go","Shoot!"];
+  seq.forEach((w,i)=>{
+    timers.push(setTimeout(()=>{
+      label.textContent=w.toUpperCase();
+      speak(w,rate);
+    },5200+i*800));
+  });
+
+  timers.push(setTimeout(resetAll,5200+seq.length*800+1000));
+}
+</script>
+
+</body>
+</html>
